@@ -1,4 +1,6 @@
 /target
 /dist
+.zig-cache
+zig-out
 **/*.rs.bk
 Cargo.lock

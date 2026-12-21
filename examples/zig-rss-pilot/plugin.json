@@ -1,0 +1,17 @@
+{
+  "id": "pilot-zig-wasm",
+  "name": "Zig WASM Pilot Source",
+  "author": "InoriHimea",
+  "description": "Zig (wasm32-freestanding) 零依赖纯 Core WASM 订阅源模板与验证插件",
+  "version": "0.1.0",
+  "minVersion": "4.1.1-x.1",
+  "type": "rss-source",
+  "runtime": "wasm",
+  "abiVersion": 1,
+  "entrypoint": "plugin.wasm",
+  "aliases": ["pilot-zig-wasm", "pzig"],
+  "permissions": {
+    "httpAllowHosts": ["example.org"],
+    "allowLocalNetwork": false
+  }
+}

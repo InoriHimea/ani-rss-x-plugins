@@ -1,0 +1,17 @@
+{
+  "id": "pilot-go-wasm",
+  "name": "Go WASM Pilot Source",
+  "author": "InoriHimea",
+  "description": "Go (GOOS=wasip1 -buildmode=c-shared) WASM 订阅源模板与验证插件",
+  "version": "0.1.0",
+  "minVersion": "4.1.1-x.1",
+  "type": "rss-source",
+  "runtime": "wasm",
+  "abiVersion": 1,
+  "entrypoint": "plugin.wasm",
+  "aliases": ["pilot-go-wasm", "pgo"],
+  "permissions": {
+    "httpAllowHosts": ["example.org"],
+    "allowLocalNetwork": false
+  }
+}

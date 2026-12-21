@@ -1,0 +1,31 @@
+{
+  "id": "rss-bangumi-moe",
+  "name": "萌番组 (Bangumi.moe)",
+  "author": "InoriHimea",
+  "description": "萌番组 Bangumi.moe 番剧目录与字幕组 RSS 订阅源插件（Rust WASM）",
+  "version": "0.1.0",
+  "minVersion": "4.1.1-x.1",
+  "type": "rss-source",
+  "runtime": "wasm",
+  "abiVersion": 1,
+  "entrypoint": "plugin.wasm",
+  "homepage": "https://github.com/InoriHimea/ani-rss-x-plugins",
+  "aliases": ["bangumi-moe", "bangumi.moe", "bangumimoe", "moe"],
+  "permissions": {
+    "httpAllowHosts": ["bangumi.moe", "*.bangumi.moe"],
+    "allowLocalNetwork": false
+  },
+  "config": {
+    "baseUrl": "https://bangumi.moe"
+  },
+  "params": {
+    "fields": [
+      {
+        "key": "baseUrl",
+        "label": "站点地址",
+        "type": "text",
+        "default": "https://bangumi.moe"
+      }
+    ]
+  }
+}

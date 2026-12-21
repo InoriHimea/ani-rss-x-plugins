@@ -1,0 +1,26 @@
+{
+  "name": "ANI-RSS-X Plugins",
+  "description": "ANI-RSS-X 多运行时插件源（支持 WASM / IPC / JAR）",
+  "homepage": "https://github.com/InoriHimea/ani-rss-x-plugins",
+  "tags": ["订阅源", "WASM", "IPC", "下载器", "通知"],
+  "plugins": [
+    {
+      "id": "rss-bangumi-moe",
+      "name": "萌番组 (Bangumi.moe)",
+      "author": "InoriHimea",
+      "description": "萌番组 Bangumi.moe 番剧目录与字幕组 RSS 订阅源插件（Rust WASM，自动继承宿主代理）",
+      "owner": "InoriHimea",
+      "repo": "ani-rss-x-plugins",
+      "version": "0.1.0",
+      "minVersion": "4.1.1-x.1",
+      "type": "rss-source",
+      "runtime": "wasm",
+      "filename": "rss-bangumi-moe.zip",
+      "downloadUrl": "https://github.com/InoriHimea/ani-rss-x-plugins/releases/download/rss-bangumi-moe-v0.1.0/rss-bangumi-moe.zip",
+      "sha256": "53b2a0eed0f287791906891905289830c28d2952971a67889c824b424aa24d32",
+      "wasmSha256": "7357ccaf930eacd8e54ef93b54af9dd34bb0e5a25c9a884434f5e1e3462b4563",
+      "homepage": "https://github.com/InoriHimea/ani-rss-x-plugins/tree/main/plugins/rss-bangumi-moe",
+      "tags": ["订阅源", "WASM"]
+    }
+  ]
+}

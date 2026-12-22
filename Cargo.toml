@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "sdk/rust/ani-rss-x-sdk",
     "plugins/rss-bangumi-moe",
+    "plugins/rss-nyaa",
 ]
 
 [profile.release]

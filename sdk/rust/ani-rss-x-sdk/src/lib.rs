@@ -147,6 +147,8 @@ pub struct RssSourceItem {
     pub size: Option<i64>,
     #[serde(rename = "formatSize", skip_serializing_if = "Option::is_none")]
     pub format_size: Option<String>,
+    #[serde(rename = "publishedAt", skip_serializing_if = "Option::is_none")]
+    pub published_at: Option<String>,
 }
 
 /// Host capability trait so plugin logic can be unit-tested on native host and run via WASM imports on wasm32.

@@ -292,6 +292,7 @@ fn list_groups(
             torrent: torrent_url,
             size: None,
             format_size: t.size,
+            published_at: None,
         });
     }
 

@@ -2,7 +2,13 @@
   "name": "ANI-RSS-X Plugins",
   "description": "ANI-RSS-X 多运行时插件源（支持 WASM / IPC / JAR）",
   "homepage": "https://github.com/InoriHimea/ani-rss-x-plugins",
-  "tags": ["订阅源", "WASM", "IPC", "下载器", "通知"],
+  "tags": [
+    "订阅源",
+    "WASM",
+    "IPC",
+    "下载器",
+    "通知"
+  ],
   "plugins": [
     {
       "id": "rss-bangumi-moe",
@@ -11,16 +17,40 @@
       "description": "萌番组 Bangumi.moe 番剧目录与字幕组 RSS 订阅源插件（Rust WASM，自动继承宿主代理）",
       "owner": "InoriHimea",
       "repo": "ani-rss-x-plugins",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "minVersion": "4.1.1-x.1",
       "type": "rss-source",
       "runtime": "wasm",
       "filename": "rss-bangumi-moe.zip",
-      "downloadUrl": "https://github.com/InoriHimea/ani-rss-x-plugins/releases/download/rss-bangumi-moe-v0.1.0/rss-bangumi-moe.zip",
-      "sha256": "53b2a0eed0f287791906891905289830c28d2952971a67889c824b424aa24d32",
-      "wasmSha256": "7357ccaf930eacd8e54ef93b54af9dd34bb0e5a25c9a884434f5e1e3462b4563",
+      "downloadUrl": "https://github.com/InoriHimea/ani-rss-x-plugins/releases/download/rss-bangumi-moe-v0.1.1/rss-bangumi-moe.zip",
+      "sha256": "ddfc5b88b22c5f368ffd7c354fc6f89f6c2658bf63350dcc28ecc267fc418e76",
+      "wasmSha256": "eac7fe4d271097bcb5e4ee0c6c8bb2415ca07c4b478614523e5017bd49af1fa4",
       "homepage": "https://github.com/InoriHimea/ani-rss-x-plugins/tree/main/plugins/rss-bangumi-moe",
-      "tags": ["订阅源", "WASM"]
+      "tags": [
+        "订阅源",
+        "WASM"
+      ]
+    },
+    {
+      "id": "rss-nyaa",
+      "name": "Nyaa.si",
+      "author": "InoriHimea",
+      "description": "Nyaa.si 动画 RSS 订阅源插件（支持分类切换、中文字幕优先筛选与字幕组聚合，Rust WASM）",
+      "owner": "InoriHimea",
+      "repo": "ani-rss-x-plugins",
+      "version": "0.1.0",
+      "minVersion": "4.1.1-x.1",
+      "type": "rss-source",
+      "runtime": "wasm",
+      "filename": "rss-nyaa.zip",
+      "downloadUrl": "https://github.com/InoriHimea/ani-rss-x-plugins/releases/download/rss-nyaa-v0.1.0/rss-nyaa.zip",
+      "sha256": "171e359029ec59df7e57aabf173ef42ce00c825d598f58e9bc2537df40149f83",
+      "wasmSha256": "f2039ea141824d2f8fa2db876cadf34042681a65869808ec74f3936abbb52938",
+      "homepage": "https://github.com/InoriHimea/ani-rss-x-plugins/tree/main/plugins/rss-nyaa",
+      "tags": [
+        "订阅源",
+        "WASM"
+      ]
     }
   ]
 }

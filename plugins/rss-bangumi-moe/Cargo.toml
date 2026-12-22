@@ -1,6 +1,6 @@
 [package]
 name = "rss-bangumi-moe"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Bangumi.moe (萌番组) RSS source plugin for ANI-RSS-X (WASM)"
 

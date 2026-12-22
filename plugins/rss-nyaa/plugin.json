@@ -3,7 +3,7 @@
   "name": "Nyaa.si",
   "author": "InoriHimea",
   "description": "Nyaa.si 动画 RSS 订阅源插件（支持分类切换、中文字幕优先筛选与字幕组聚合，Rust WASM）",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minVersion": "4.1.1-x.1",
   "type": "rss-source",
   "runtime": "wasm",

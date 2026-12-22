@@ -639,8 +639,8 @@ fn format_pub_date(raw: &str) -> Option<String> {
             _ => return Some(raw.to_string()),
         };
         let year = parts[3];
-        let hm = parts[4].get(0..5).unwrap_or(parts[4]);
-        return Some(format!("{year}-{month:02}-{day:02} {hm}"));
+        let hms = parts[4].get(0..8).unwrap_or(parts[4]);
+        return Some(format!("{year}-{month:02}-{day:02} {hms}"));
     }
     if raw.trim().is_empty() {
         None
@@ -799,6 +799,6 @@ mod tests {
         assert!(lolihouse.rss.starts_with("https://nyaa.si/?page=rss&c=1_3&q=LoliHouse+"));
         assert_eq!(lolihouse.items.len(), 1);
         assert!(lolihouse.items[0].magnet.as_deref().unwrap().contains("7c14949fe5b4ebcbbe2c92a613d97342153e1de8"));
-        assert_eq!(lolihouse.items[0].published_at.as_deref(), Some("2026-09-22 07:14"));
+        assert_eq!(lolihouse.items[0].published_at.as_deref(), Some("2026-09-22 07:14:43"));
     }
 }

@@ -1,0 +1,13 @@
+[package]
+name = "rss-dmhy"
+version = "0.1.0"
+edition = "2021"
+description = "DMHY (动漫花园) anime RSS source plugin for ANI-RSS-X (WASM)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ani-rss-x-sdk = { path = "../../sdk/rust/ani-rss-x-sdk" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -4,6 +4,7 @@ members = [
     "sdk/rust/ani-rss-x-sdk",
     "plugins/rss-bangumi-moe",
     "plugins/rss-nyaa",
+    "plugins/rss-dmhy",
 ]
 
 [profile.release]

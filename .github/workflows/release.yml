@@ -28,3 +28,4 @@ jobs:
           files: |
             dist/rss-bangumi-moe.zip
             dist/rss-nyaa.zip
+            dist/rss-dmhy.zip

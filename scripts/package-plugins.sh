@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
 if [ "$#" -eq 0 ]; then
-  PLUGINS=(rss-bangumi-moe rss-nyaa)
+  PLUGINS=(rss-bangumi-moe rss-nyaa rss-dmhy)
 else
   PLUGINS=("$@")
 fi

@@ -1,0 +1,46 @@
+{
+  "id": "rss-dmhy",
+  "name": "动漫花园 (DMHY)",
+  "author": "InoriHimea",
+  "description": "动漫花园 share.dmhy.org 番剧 RSS 订阅源插件（支持动画/季度全集切换、封面提取与字幕组聚合，Rust WASM）",
+  "version": "0.1.0",
+  "minVersion": "4.1.1-x.1",
+  "type": "rss-source",
+  "runtime": "wasm",
+  "abiVersion": 1,
+  "entrypoint": "plugin.wasm",
+  "homepage": "https://github.com/InoriHimea/ani-rss-x-plugins/tree/main/plugins/rss-dmhy",
+  "icon": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2334d399'/%3E%3Cstop offset='100%25' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='system-ui,sans-serif' font-size='30' font-weight='800' fill='%23ffffff'%3E%E8%8A%B1%3C/text%3E%3C/svg%3E",
+  "aliases": [
+    "dmhy",
+    "share.dmhy.org",
+    "dongmanhuayuan"
+  ],
+  "permissions": {
+    "httpAllowHosts": [
+      "share.dmhy.org",
+      "*.dmhy.org"
+    ],
+    "allowLocalNetwork": false
+  },
+  "config": {
+    "baseUrl": "https://share.dmhy.org",
+    "defaultSortId": "2"
+  },
+  "params": {
+    "fields": [
+      {
+        "key": "baseUrl",
+        "label": "站点地址",
+        "type": "text",
+        "default": "https://share.dmhy.org"
+      },
+      {
+        "key": "defaultSortId",
+        "label": "默认分类 ID",
+        "type": "text",
+        "default": "2"
+      }
+    ]
+  }
+}

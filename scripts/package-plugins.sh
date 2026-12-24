@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
 if [ "$#" -eq 0 ]; then
-  PLUGINS=(rss-bangumi-moe rss-nyaa rss-dmhy)
+  PLUGINS=(rss-bangumi-moe rss-nyaa rss-dmhy rss-acgnx)
 else
   PLUGINS=("$@")
 fi
@@ -14,13 +14,17 @@ mkdir -p dist
 
 for plugin in "${PLUGINS[@]}"; do
   crate_underscored="${plugin//-/_}"
-  echo "==> Building $plugin (wasm32-unknown-unknown)"
-  cargo build --release --target wasm32-unknown-unknown -p "$plugin"
-
   stage="dist/$plugin"
   rm -rf "$stage" "dist/$plugin.zip"
   mkdir -p "$stage"
-  cp "target/wasm32-unknown-unknown/release/${crate_underscored}.wasm" "$stage/plugin.wasm"
+  if [ -f "plugins/$plugin/go.mod" ]; then
+    echo "==> Building $plugin (Go wasip1/wasm c-shared)"
+    (cd "plugins/$plugin" && GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -ldflags="-s -w" -o "../../$stage/plugin.wasm" .)
+  else
+    echo "==> Building $plugin (Rust wasm32-unknown-unknown)"
+    cargo build --release --target wasm32-unknown-unknown -p "$plugin"
+    cp "target/wasm32-unknown-unknown/release/${crate_underscored}.wasm" "$stage/plugin.wasm"
+  fi
   wasm_sha="$(sha256sum "$stage/plugin.wasm" | awk '{print $1}')"
 
   python3 - "$plugin" "$wasm_sha" "$stage" "dist/${plugin}.zip" << 'PY'

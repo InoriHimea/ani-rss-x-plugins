@@ -1,14 +1,11 @@
 package main
 
 import (
-	"encoding/xml"
 	"fmt"
 	"net/url"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/InoriHimea/ani-rss-x-plugins/sdk/go/anirssx"
 )
@@ -17,34 +14,13 @@ func init() {
 	anirssx.Register(handle)
 }
 
-type rssFeed struct {
-	Channel struct {
-		Title string    `xml:"title"`
-		Items []rssItem `xml:"item"`
-	} `xml:"channel"`
-}
-
 type rssItem struct {
-	Title       string `xml:"title"`
-	Link        string `xml:"link"`
-	Description string `xml:"description"`
-	Author      string `xml:"author"`
-	PubDate     string `xml:"pubDate"`
-	Category    string `xml:"category"`
-	Enclosure   struct {
-		URL    string `xml:"url,attr"`
-		Length int64  `xml:"length,attr"`
-	} `xml:"enclosure"`
+	Title       string
+	Description string
+	Author      string
+	PubDate     string
+	Enclosure   string
 }
-
-var (
-	reLeadingBracket = regexp.MustCompile(`^\s*[\[【]([^\]】]{1,40})[\]】]\s*`)
-	reSizeInDesc     = regexp.MustCompile(`(?i)\|\s*([0-9]+(?:\.[0-9]+)?\s*(?:TB|GB|MB|KB|TiB|GiB|MiB|KiB))\s*\|`)
-	reSeasonBanner   = regexp.MustCompile(`^★[^★]{1,20}★\s*`)
-	reTrailingTags   = regexp.MustCompile(`\s*[\[【][^\]】]*[\]】]\s*$`)
-	reEpisodeSuffix  = regexp.MustCompile(`(?i)\s*(?:-\s*\d{1,3}(?:v\d)?|S\d{1,2}E\d{1,3}|第?\d{1,3}[话話集]|EP?\d{1,3}).*$`)
-	reSpace          = regexp.MustCompile(`\s+`)
-)
 
 func handle(req anirssx.EnvelopeRequest, host anirssx.HostClient) anirssx.EnvelopeResponse {
 	baseURL := strings.TrimRight(cfgStr(req.Config, "baseUrl", "https://share.acgnx.se"), "/")
@@ -73,7 +49,86 @@ func cfgStr(cfg map[string]any, key, fallback string) string {
 	return fallback
 }
 
-func fetchFeed(feedURL string, host anirssx.HostClient) (*rssFeed, error) {
+func unescapeBasic(s string) string {
+	s = strings.TrimSpace(s)
+	if strings.HasPrefix(s, "<![CDATA[") && strings.HasSuffix(s, "]]>") {
+		s = s[9 : len(s)-3]
+	}
+	s = strings.ReplaceAll(s, "&amp;", "&")
+	s = strings.ReplaceAll(s, "&lt;", "<")
+	s = strings.ReplaceAll(s, "&gt;", ">")
+	s = strings.ReplaceAll(s, "&quot;", `"`)
+	s = strings.ReplaceAll(s, "&#39;", "'")
+	return strings.TrimSpace(s)
+}
+
+func extractTag(block, tag string) string {
+	open := "<" + tag
+	i := strings.Index(block, open)
+	if i < 0 {
+		return ""
+	}
+	gt := strings.IndexByte(block[i+len(open):], '>')
+	if gt < 0 {
+		return ""
+	}
+	start := i + len(open) + gt + 1
+	end := strings.Index(block[start:], "</"+tag+">")
+	if end < 0 {
+		return ""
+	}
+	return unescapeBasic(block[start : start+end])
+}
+
+func extractEnclosureURL(block string) string {
+	i := strings.Index(block, "<enclosure")
+	if i < 0 {
+		return ""
+	}
+	end := strings.IndexByte(block[i:], '>')
+	if end < 0 {
+		return ""
+	}
+	tag := block[i : i+end]
+	u := strings.Index(tag, `url="`)
+	if u < 0 {
+		return ""
+	}
+	rest := tag[u+5:]
+	q := strings.IndexByte(rest, '"')
+	if q < 0 {
+		return ""
+	}
+	return unescapeBasic(rest[:q])
+}
+
+func parseRSSItems(body string, maxItems int) []rssItem {
+	var out []rssItem
+	rest := body
+	for len(out) < maxItems {
+		s := strings.Index(rest, "<item>")
+		if s < 0 {
+			break
+		}
+		rest = rest[s+6:]
+		e := strings.Index(rest, "</item>")
+		if e < 0 {
+			break
+		}
+		blk := rest[:e]
+		rest = rest[e+7:]
+		out = append(out, rssItem{
+			Title:       extractTag(blk, "title"),
+			Description: extractTag(blk, "description"),
+			Author:      extractTag(blk, "author"),
+			PubDate:     extractTag(blk, "pubDate"),
+			Enclosure:   extractEnclosureURL(blk),
+		})
+	}
+	return out
+}
+
+func fetchItems(feedURL string, maxItems int, host anirssx.HostClient) ([]rssItem, error) {
 	resp, err := host.HttpFetch(anirssx.HostHttpRequest{
 		Method: "GET",
 		URL:    feedURL,
@@ -89,19 +144,77 @@ func fetchFeed(feedURL string, host anirssx.HostClient) (*rssFeed, error) {
 	if resp.Status < 200 || resp.Status >= 300 {
 		return nil, fmt.Errorf("AcgnX HTTP %d for %s", resp.Status, feedURL)
 	}
-	var feed rssFeed
-	if err := xml.Unmarshal([]byte(resp.Body), &feed); err != nil {
-		return nil, fmt.Errorf("parse AcgnX RSS XML: %w", err)
+	return parseRSSItems(resp.Body, maxItems), nil
+}
+
+func popLeadingBracket(s string) (string, string, bool) {
+	s = strings.TrimSpace(s)
+	var closeTok string
+	var openLen int
+	switch {
+	case strings.HasPrefix(s, "["):
+		closeTok = "]"
+		openLen = 1
+	case strings.HasPrefix(s, "【"):
+		closeTok = "】"
+		openLen = len("【")
+	default:
+		return "", s, false
 	}
-	return &feed, nil
+	end := strings.Index(s[openLen:], closeTok)
+	if end <= 0 || end > 120 {
+		return "", s, false
+	}
+	inner := strings.TrimSpace(s[openLen : openLen+end])
+	rest := strings.TrimSpace(s[openLen+end+len(closeTok):])
+	return inner, rest, true
+}
+
+func stripTrailingBrackets(s string) string {
+	for i := 0; i < 6; i++ {
+		s = strings.TrimSpace(s)
+		if strings.HasSuffix(s, "]") {
+			if idx := strings.LastIndexByte(s, '['); idx > 0 {
+				s = strings.TrimSpace(s[:idx])
+				continue
+			}
+		}
+		if strings.HasSuffix(s, "】") {
+			if idx := strings.LastIndex(s, "【"); idx > 0 {
+				s = strings.TrimSpace(s[:idx])
+				continue
+			}
+		}
+		break
+	}
+	return s
+}
+
+func stripEpisodeSuffix(s string) string {
+	if idx := strings.Index(s, " - "); idx > 1 {
+		after := strings.TrimSpace(s[idx+3:])
+		if len(after) > 0 && after[0] >= '0' && after[0] <= '9' {
+			s = strings.TrimSpace(s[:idx])
+		}
+	}
+	upper := strings.ToUpper(s)
+	for i := 1; i+3 < len(upper); i++ {
+		if upper[i-1] == ' ' && upper[i] == 'S' && upper[i+1] >= '0' && upper[i+1] <= '9' {
+			if e := strings.IndexByte(upper[i+1:], 'E'); e >= 1 && e <= 2 {
+				s = strings.TrimSpace(s[:i])
+				break
+			}
+		}
+	}
+	return s
 }
 
 func extractGroupAndCleanTitle(rawTitle, author string) (string, string) {
 	t := strings.TrimSpace(rawTitle)
 	group := ""
-	if m := reLeadingBracket.FindStringSubmatch(t); len(m) == 2 {
-		group = strings.TrimSpace(m[1])
-		t = strings.TrimSpace(t[len(m[0]):])
+	if inner, rest, ok := popLeadingBracket(t); ok && rest != "" {
+		group = inner
+		t = rest
 	}
 	if group == "" {
 		group = strings.TrimSpace(author)
@@ -110,29 +223,22 @@ func extractGroupAndCleanTitle(rawTitle, author string) (string, string) {
 		group = "默认字幕组"
 	}
 
-	t = reSeasonBanner.ReplaceAllString(t, "")
-	// If the title itself starts with a bracket like [葬送的芙莉莲 / Frieren][01], unwrap the first bracket.
-	if strings.HasPrefix(t, "[") || strings.HasPrefix(t, "【") {
-		if m := reLeadingBracket.FindStringSubmatch(t); len(m) == 2 {
-			t = strings.TrimSpace(m[1])
+	if strings.HasPrefix(t, "★") {
+		if end := strings.Index(t[len("★"):], "★"); end >= 0 && end < 60 {
+			t = strings.TrimSpace(t[len("★")+end+len("★"):])
 		}
 	}
-	// Strip trailing bracketed metadata and episode suffixes.
-	for i := 0; i < 6; i++ {
-		next := reTrailingTags.ReplaceAllString(t, "")
-		if next == t {
-			break
-		}
-		t = strings.TrimSpace(next)
+	if inner, _, ok := popLeadingBracket(t); ok && inner != "" {
+		t = inner
 	}
-	t = strings.TrimSpace(reEpisodeSuffix.ReplaceAllString(t, ""))
-	// Keep primary title before " / " or "／"
+	t = stripTrailingBrackets(t)
+	t = stripEpisodeSuffix(t)
 	for _, sep := range []string{" / ", "／", " | "} {
 		if idx := strings.Index(t, sep); idx > 1 {
 			t = strings.TrimSpace(t[:idx])
 		}
 	}
-	t = strings.TrimSpace(reSpace.ReplaceAllString(t, " "))
+	t = strings.Join(strings.Fields(t), " ")
 	if t == "" {
 		t = strings.TrimSpace(rawTitle)
 	}
@@ -140,58 +246,61 @@ func extractGroupAndCleanTitle(rawTitle, author string) (string, string) {
 }
 
 func extractFormatSize(desc string) (string, *int64) {
-	m := reSizeInDesc.FindStringSubmatch(desc)
-	if len(m) < 2 {
-		return "", nil
+	parts := strings.Split(desc, "|")
+	for _, p := range parts {
+		txt := strings.TrimSpace(p)
+		if len(txt) < 3 || len(txt) > 16 {
+			continue
+		}
+		upper := strings.ToUpper(strings.ReplaceAll(txt, " ", ""))
+		mult := float64(0)
+		numStr := ""
+		switch {
+		case strings.HasSuffix(upper, "TIB"):
+			mult, numStr = 1024*1024*1024*1024, strings.TrimSuffix(upper, "TIB")
+		case strings.HasSuffix(upper, "TB"):
+			mult, numStr = 1000*1000*1000*1000, strings.TrimSuffix(upper, "TB")
+		case strings.HasSuffix(upper, "GIB"):
+			mult, numStr = 1024*1024*1024, strings.TrimSuffix(upper, "GIB")
+		case strings.HasSuffix(upper, "GB"):
+			mult, numStr = 1000*1000*1000, strings.TrimSuffix(upper, "GB")
+		case strings.HasSuffix(upper, "MIB"):
+			mult, numStr = 1024*1024, strings.TrimSuffix(upper, "MIB")
+		case strings.HasSuffix(upper, "MB"):
+			mult, numStr = 1000*1000, strings.TrimSuffix(upper, "MB")
+		case strings.HasSuffix(upper, "KIB"):
+			mult, numStr = 1024, strings.TrimSuffix(upper, "KIB")
+		case strings.HasSuffix(upper, "KB"):
+			mult, numStr = 1000, strings.TrimSuffix(upper, "KB")
+		}
+		if mult > 0 {
+			if v, err := strconv.ParseFloat(numStr, 64); err == nil && v > 0 {
+				b := int64(v * mult)
+				return txt, &b
+			}
+		}
 	}
-	txt := strings.TrimSpace(m[1])
-	upper := strings.ToUpper(strings.ReplaceAll(txt, " ", ""))
-	mult := float64(1)
-	numStr := upper
-	switch {
-	case strings.HasSuffix(upper, "TIB"):
-		mult = 1024 * 1024 * 1024 * 1024
-		numStr = strings.TrimSuffix(upper, "TIB")
-	case strings.HasSuffix(upper, "TB"):
-		mult = 1000 * 1000 * 1000 * 1000
-		numStr = strings.TrimSuffix(upper, "TB")
-	case strings.HasSuffix(upper, "GIB"):
-		mult = 1024 * 1024 * 1024
-		numStr = strings.TrimSuffix(upper, "GIB")
-	case strings.HasSuffix(upper, "GB"):
-		mult = 1000 * 1000 * 1000
-		numStr = strings.TrimSuffix(upper, "GB")
-	case strings.HasSuffix(upper, "MIB"):
-		mult = 1024 * 1024
-		numStr = strings.TrimSuffix(upper, "MIB")
-	case strings.HasSuffix(upper, "MB"):
-		mult = 1000 * 1000
-		numStr = strings.TrimSuffix(upper, "MB")
-	case strings.HasSuffix(upper, "KIB"):
-		mult = 1024
-		numStr = strings.TrimSuffix(upper, "KIB")
-	case strings.HasSuffix(upper, "KB"):
-		mult = 1000
-		numStr = strings.TrimSuffix(upper, "KB")
-	}
-	if v, err := strconv.ParseFloat(numStr, 64); err == nil && v > 0 {
-		b := int64(v * mult)
-		return txt, &b
-	}
-	return txt, nil
+	return "", nil
 }
 
 func weekdayLabel(pubDate string) string {
-	layouts := []string{
-		time.RFC1123Z,
-		time.RFC1123,
-		"Mon, 2 Jan 2006 15:04:05 -0700",
-		"Mon, 2 Jan 2006 15:04:05 MST",
-	}
-	for _, layout := range layouts {
-		if tm, err := time.Parse(layout, strings.TrimSpace(pubDate)); err == nil {
-			names := []string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"}
-			return names[int(tm.Weekday())]
+	s := strings.TrimSpace(pubDate)
+	if len(s) >= 3 {
+		switch strings.ToLower(s[:3]) {
+		case "sun":
+			return "星期日"
+		case "mon":
+			return "星期一"
+		case "tue":
+			return "星期二"
+		case "wed":
+			return "星期三"
+		case "thu":
+			return "星期四"
+		case "fri":
+			return "星期五"
+		case "sat":
+			return "星期六"
 		}
 	}
 	return "最新更新"
@@ -238,7 +347,7 @@ func handleListCatalog(req anirssx.EnvelopeRequest, baseURL, defaultSort string,
 	text := strings.TrimSpace(anirssx.DecodePayloadString(req.Payload, "text"))
 	feedURL := buildFeedURL(baseURL, sortID, text)
 
-	feed, err := fetchFeed(feedURL, host)
+	items, err := fetchItems(feedURL, 100, host)
 	if err != nil {
 		return anirssx.Err(err.Error())
 	}
@@ -248,7 +357,7 @@ func handleListCatalog(req anirssx.EnvelopeRequest, baseURL, defaultSort string,
 	weekOrder := []string{"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "最新更新"}
 	total := 0
 
-	for _, it := range feed.Channel.Items {
+	for _, it := range items {
 		_, cleanTitle := extractGroupAndCleanTitle(it.Title, it.Author)
 		key := strings.ToLower(cleanTitle)
 		if key == "" || seen[key] {
@@ -267,10 +376,10 @@ func handleListCatalog(req anirssx.EnvelopeRequest, baseURL, defaultSort string,
 
 	var weeks []anirssx.RssSourceWeek
 	for _, w := range weekOrder {
-		if items := weekBuckets[w]; len(items) > 0 {
+		if list := weekBuckets[w]; len(list) > 0 {
 			weeks = append(weeks, anirssx.RssSourceWeek{
 				WeekLabel: w,
-				Items:     items,
+				Items:     list,
 			})
 		}
 	}
@@ -305,13 +414,13 @@ func handleListGroups(req anirssx.EnvelopeRequest, baseURL, defaultSort string, 
 	}
 
 	feedURL := buildFeedURL(baseURL, sortID, queryTitle)
-	feed, err := fetchFeed(feedURL, host)
+	items, err := fetchItems(feedURL, 80, host)
 	if err != nil {
 		return anirssx.Err(err.Error())
 	}
 
 	groupMap := map[string]*anirssx.RssSourceGroup{}
-	for _, it := range feed.Channel.Items {
+	for _, it := range items {
 		groupName, _ := extractGroupAndCleanTitle(it.Title, it.Author)
 		g, ok := groupMap[groupName]
 		if !ok {
@@ -331,10 +440,10 @@ func handleListGroups(req anirssx.EnvelopeRequest, baseURL, defaultSort string, 
 		fmtSize, bytes := extractFormatSize(it.Description)
 		magnet := ""
 		torrent := ""
-		if strings.HasPrefix(it.Enclosure.URL, "magnet:") {
-			magnet = it.Enclosure.URL
+		if strings.HasPrefix(it.Enclosure, "magnet:") {
+			magnet = it.Enclosure
 		} else {
-			torrent = it.Enclosure.URL
+			torrent = it.Enclosure
 		}
 		g.Items = append(g.Items, anirssx.RssSourceItem{
 			Title:      strings.TrimSpace(it.Title),

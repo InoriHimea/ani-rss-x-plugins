@@ -3,7 +3,7 @@
   "name": "末日动漫 (AcgnX)",
   "author": "InoriHimea",
   "description": "末日动漫资源库 share.acgnx.se 番剧 RSS 订阅源插件（Go 1.26 WASI Preview 1 WASM，支持动画/季度全集分类、关键词检索与字幕组聚合）",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minVersion": "4.1.1-x.1",
   "type": "rss-source",
   "runtime": "wasm",
